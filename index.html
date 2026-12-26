@@ -423,7 +423,9 @@ catch(e){ document.body.textContent='De quiz kon niet worden geladen.'; return; 
 delete window.__B64;
 
 var KEY='kerstquiz-2026-v3', PKEY='kerstquiz-2026-phone', L='ABCD', ORD=[0,2,4,1,3,5];
-var ROLE=null, ROOM=null;
+var ROLE=null, ROOM=null, REL=[0,0,0];
+var DEV=(function(){try{var d=localStorage.getItem('kq-dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('kq-dev',d)}return d}catch(e){return Math.random().toString(36).slice(2,10)}})();
+var FORCE_PH=!!(window.__KQ_WEB&&/[?&]telefoon\b/.test(location.search));
 var RM=[null,
  {n:1,t:'Algemene kennis',s:'Veertien meerkeuzevragen',max:28,d:'Geschiedenis, wetenschap, aardrijkskunde, cultuur, opmerkelijke feiten, raadsels en spreekwoorden. Jullie overleggen als team en geven samen \u00e9\u00e9n antwoord door op de teamtelefoon.',r:'Elk goed antwoord levert elke speler van het team 1 punt op, dus 2 punten per vraag voor het team.'},
  null,
@@ -567,7 +569,7 @@ function lockedFlags(pr){
   return f;
 }
 var PUBLAST='';
-function clearPres(){PUBLAST='';if(!ROOM)return;var o={};['host','ep','k','rn','qi','di','rv','rs','ok','lkd','jk','nm','tn','ts','sj','dk','p','tm','a','l','j','rt','r0','r1'].forEach(function(k){o[k]=null});ROOM.presence(o).catch(function(){})}
+function clearPres(){PUBLAST='';if(!ROOM)return;var o={};['host','ep','k','rn','qi','di','rv','rs','ok','lkd','jk','nm','tn','ts','sj','dk','rl','p','tm','a','l','j','rt','r0','r1','ct','dv'].forEach(function(k){o[k]=null});ROOM.presence(o).catch(function(){})}
 function publish(){
   if(!ROOM||ROLE!=='host')return;
   var pr=prompt(),pid=pr?pr.id:null;
@@ -583,7 +585,7 @@ function publish(){
   var named=S.screen!=='start';
   var p={host:1,ep:S.ep,k:pr?pr.k:'idle',rn:pr?pr.rn:0,qi:pr?pr.qi:0,di:pr?pr.di:0,rv:pr&&pr.rv?1:0,rs:rs,ok:oks,lkd:lockedFlags(pr),jk:S.joker,
     nm:named?S.names:null,tn:named?S.tn:null,ts:totals(),sj:(pr&&(pr.k==='r6s'||pr.k==='r6p'))?ORD[pr.di]:-1,
-    dk:(pr&&pr.k==='dec'&&S.dc)?S.dc.cand:null};
+    dk:(pr&&pr.k==='dec'&&S.dc)?S.dc.cand:null,rl:REL};
   var js=JSON.stringify(p);if(js===PUBLAST)return;PUBLAST=js;
   ROOM.presence(p).catch(function(){});
 }
@@ -742,7 +744,7 @@ document.addEventListener('keydown',function(){if(ROLE==='host')musicStart()});
 function renderHd(){
   var h=$('#hd');
   if(ROLE===null){h.innerHTML='<div class="brand">Kerstquiz 2026</div>';return}
-  if(ROLE==='phone'){h.innerHTML='<div class="brand">Kerstquiz</div><span class="sp"></span><div class="hbtn"><button data-a="phback">Ander team</button><button data-a="phrole">Rol</button><button data-a="reload">Vernieuw</button></div>';return}
+  if(ROLE==='phone'){h.innerHTML='<div class="brand">Kerstquiz</div><span class="sp"></span><div class="hbtn">'+(window.__KQ_WEB?'':'<button data-a="phrole">Rol</button>')+'<button data-a="reload">Vernieuw</button></div>';return}
   if(S.screen==='start'){h.innerHTML='<div class="brand">Kerstquiz 2026</div><span class="sp"></span><div class="hbtn">'+musicBtn()+'<button data-a="phones">Telefoons</button><button data-a="hrole">Rol wijzigen</button></div>';return}
   h.innerHTML='<div class="brand">Kerstquiz</div><div class="prog">'+progress()+'</div><div class="hbtn">'+musicBtn()+'<button data-a="phones">Telefoons</button><button data-a="stand">Stand</button><button data-a="restart">Opnieuw</button></div>';
 }
@@ -844,7 +846,7 @@ function vStart(){
   if(saved&&saved.screen&&saved.screen!=='start'&&saved.screen!=='rules')res='<button class="btn ghost" data-a="resume">Hervat vorig spel</button>';
   var cols='';
   for(var t=0;t<3;t++){
-    cols+='<div class="tin t'+t+'"><div class="th"><span class="eyebrow">Team '+(t+1)+'</span><span class="note" id="tst'+t+'"></span></div><div class="tf">'+
+    cols+='<div class="tin t'+t+'"><div class="th"><span class="eyebrow">Team '+(t+1)+'</span><span class="note" id="tst'+t+'"></span><button class="btn ghost sm" style="margin-left:auto" data-a="relteam" data-t="'+t+'">Telefoon vrijgeven</button></div><div class="tf">'+
       '<div><label class="f" for="tn'+t+'">Teamnaam</label><input class="t" id="tn'+t+'" data-in="tn" data-i="'+t+'" value="'+esc(S.tn[t])+'" autocomplete="off" maxlength="24"></div>'+
       '<div><label class="f" for="pn'+(2*t)+'">Speler 1</label><input class="t" id="pn'+(2*t)+'" data-in="pn" data-i="'+(2*t)+'" value="'+esc(S.names[2*t])+'" autocomplete="off" maxlength="20"></div>'+
       '<div><label class="f" for="pn'+(2*t+1)+'">Speler 2</label><input class="t" id="pn'+(2*t+1)+'" data-in="pn" data-i="'+(2*t+1)+'" value="'+esc(S.names[2*t+1])+'" autocomplete="off" maxlength="20"></div></div></div>';
@@ -862,17 +864,18 @@ function startErr(){
   return '';
 }
 function startOk(){return startErr()===''}
-var QR_ROWS=["11111110000001000100001111111", "10000010110100101000101000001", "10111010111010110010001011101", "10111010111101000101101011101", "10111010011111001111101011101", "10000010001000000010101000001", "11111110101010101010101111111", "00000000110110101011100000000", "10000010110011111100011001110", "10010001010001010001000110110", "10010111110011011000011010000", "11111100010000010001110111000", "00101011011110110000101000001", "11100000111011011011001110011", "10101110010101110110001101100", "11011100001010011011011010101", "00001011000010011110100101100", "10000100001001011111001110111", "11110110100000010001100001001", "10100001001111001011011100000", "10110011100000110100111110111", "00000000111100110111100011000", "11111110011110011011101011100", "10000010010110110000100010000", "10111010010001101001111111010", "10111010011011111110000001101", "10111010010001011100001111110", "10000010001110010001001001101", "11111110111001100110011100100"];
+var QR_ROWS=["111111100111001110110011001111111", "100000100010000101001101101000001", "101110100000101101011001101011101", "101110100100010001010010001011101", "101110100001000011010101001011101", "100000101110000000001110001000001", "111111101010101010101010101111111", "000000000010001001111101100000000", "100101101101011110010100110100000", "101000011100000010101100111100001", "101000101010000011011110110110101", "000100010011001101000100110011010", "001101111011100100010100101101001", "100010011111010111000010101011011", "110101110110111001001101011110010", "011010010111000101010111101110010", "011111111110011001011100001011010", "011100000100000010001011110101000", "000000110110001010101100010000111", "111001000001001001111100011100010", "100111111011001111100101100000010", "000110011001001110111100101000011", "111001101100110100101100100100101", "011010010111011010000100110001001", "100001100100101111010110111111001", "000000001001011010110000100011001", "111111100111111010000100101011110", "100000101110001000000110100010001", "101110100110110010011110111111010", "101110101001111100011101101010000", "101110100111010000001011000011101", "100000100111001111111110111000000", "111111101001001010011110111010010"];
 function qrSvg(){var n=QR_ROWS.length,b=4,d='';QR_ROWS.forEach(function(r,y){var x=0;while(x<n){if(r.charAt(x)==='1'){var s=x;while(x<n&&r.charAt(x)==='1')x++;d+='M'+(s+b)+' '+(y+b)+'h'+(x-s)+'v1h-'+(x-s)+'z'}else x++}});return '<svg class="qr" viewBox="0 0 '+(n+2*b)+' '+(n+2*b)+'" shape-rendering="crispEdges" role="img" aria-label="QR-code naar de quiz"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#3d0c18"/></svg>'}
 function qrBox(){
-  if(window.__KQ_WEB)return '<div class="qrbox">'+qrSvg()+'<div><h3>Scan met je telefoon</h3><p class="note">Elk team gebruikt \u00e9\u00e9n telefoon. Scan de code, kies jullie team en vul de namen in.</p><p class="note">Lukt scannen niet? Open in de browser: <b class="lnk">nostimo2026.github.io/kerstquiz</b></p></div></div>';
+  if(window.__KQ_WEB)return '<div class="qrbox">'+qrSvg()+'<div><h3>Scan met je telefoon</h3><p class="note">Elk team gebruikt \u00e9\u00e9n telefoon. Scan de code, kies jullie team en vul de namen in.</p><p class="note">Lukt scannen niet? Open in de browser: <b class="lnk">nostimo2026.github.io/kerstquiz/?telefoon</b></p></div></div>';
   return '<div class="qrbox">'+qrSvg()+'<div><h3>Scan met je telefoon</h3><p class="note">Elk team gebruikt \u00e9\u00e9n telefoon en logt in met een eigen Claude-account. Scan de code, tik op de link en kies jullie team.</p><p class="note"><b>Opent alleen de Claude-app?</b> Open dan Safari of Chrome en typ: <b class="lnk">claude.ai/artifact/BSaVQi1R2WG3WCdJ4U1vRj</b></p></div></div>'}
 function connPanel(compact){
   var on=[0,1,2].filter(teamOnline);
   var chips='<div class="chips">'+[0,1,2].map(function(t){var nm=S.tn[t]?S.tn[t]:'Team '+(t+1);return '<span class="chip '+(teamOnline(t)?'on':'')+'">'+dot(2*t)+esc(nm)+(S.names[2*t]?' ('+esc(pn(2*t))+' &amp; '+esc(pn(2*t+1))+')':'')+'</span>'}).join('')+'</div>';
   if(compact){return ROOM?'<div class="cmp"><b>Teamtelefoons verbonden: '+on.length+' van 3</b>'+chips+'</div>':''}
   if(!ROOM)return '<div class="panel">'+qrBox()+'<h3>Telefoons</h3><p class="note">Er is geen verbinding met de telefoons beschikbaar in deze weergave. Je kunt het spel dan nog steeds spelen: voer antwoorden in met de knop Op dit scherm.</p></div>';
-  return '<div class="panel">'+qrBox()+'<h3>Teamtelefoons verbonden: '+on.length+' van 3</h3>'+chips+'<p class="note">Elk team gebruikt \u00e9\u00e9n telefoon. Wie niet verbonden is, kan op dit scherm worden ingevoerd.</p></div>';
+  var rels=[0,1,2].filter(function(t){return phonePeers().some(function(p){return p.presence.tm===t})}).map(function(t){return '<button class="btn ghost sm" data-a="relteam" data-t="'+t+'">Telefoon van '+esc(S.tn[t]||'Team '+(t+1))+' vrijgeven</button>'}).join(' ');
+  return '<div class="panel">'+qrBox()+'<h3>Teamtelefoons verbonden: '+on.length+' van 3</h3>'+chips+(rels?'<div class="rels" style="margin:.6rem 0">'+rels+'</div>':'')+'<p class="note">Elk team gebruikt \u00e9\u00e9n telefoon. Een gekozen team kan alleen hier worden vrijgegeven. Wie niet verbonden is, kan op dit scherm worden ingevoerd.</p></div>';
 }
 function vRules(){
   var rows=RO.map(function(id){return RM[id]}).map(function(m){return '<tr><td>'+dn(m.n)+'</td><td>'+esc(m.t)+'</td><td class="n">'+m.max+'</td></tr>'}).join('');
@@ -1203,11 +1206,23 @@ function vFinal(){
 }
 
 /* ---------- telefoon ---------- */
-function phSave(){try{localStorage.setItem(PKEY,JSON.stringify({tm:PH.tm,reg:PH.reg}))}catch(e){}}
-function phLoad(){try{var j=JSON.parse(localStorage.getItem(PKEY)||'null');if(j&&Number.isInteger(j.tm)&&j.tm>=0&&j.tm<3){PH.tm=j.tm;PH.reg=(j.reg&&typeof j.reg.rt==='string')?j.reg:null}else{PH.tm=null;PH.reg=null}}catch(e){PH.tm=null;PH.reg=null}}
-function phSend(){if(!ROOM||PH.tm===null)return;var o={p:1,tm:PH.tm,ep:PH.ep,a:PH.a,l:PH.l,j:PH.j};if(PH.reg){o.rt=PH.reg.rt;o.r0=PH.reg.r0;o.r1=PH.reg.r1}ROOM.presence(o).catch(function(){})}
+function phSave(){try{localStorage.setItem(PKEY,JSON.stringify({tm:PH.tm,reg:PH.reg,ct:PH.ct,rl:PH.rl}))}catch(e){}}
+function phLoad(){try{var j=JSON.parse(localStorage.getItem(PKEY)||'null');if(j&&Number.isInteger(j.tm)&&j.tm>=0&&j.tm<3){PH.tm=j.tm;PH.ct=j.ct||Date.now();PH.rl=(j.rl===undefined)?null:j.rl;PH.reg=(j.reg&&typeof j.reg.rt==='string')?j.reg:null}else{PH.tm=null;PH.reg=null}}catch(e){PH.tm=null;PH.reg=null}}
+function phSend(){if(!ROOM||PH.tm===null)return;var o={p:1,dv:DEV,tm:PH.tm,ct:PH.ct||0,ep:PH.ep,a:PH.a,l:PH.l,j:PH.j};if(PH.reg){o.rt=PH.reg.rt;o.r0=PH.reg.r0;o.r1=PH.reg.r1}ROOM.presence(o).catch(function(){})}
+function myPeerId(){var me=peersNow().filter(function(p){return p.isMe})[0];return me?String(me.peer):''}
+function takenBy(t){return phonePeers().filter(function(p){return p.presence.tm===t&&p.presence.dv!==DEV})}
+function phDrop(msg){PH.tm=null;PH.reg=null;PH.rd=null;PH.lasttm=null;PH.ct=0;PH.rl=null;PH.msg=msg||'';try{localStorage.removeItem(PKEY)}catch(e){}if(ROOM)ROOM.presence({p:null,dv:null,tm:null,ct:null,ep:null,a:null,l:null,j:null,rt:null,r0:null,r1:null}).catch(function(){})}
 function phoneSync(){
+  if(PH.tm!==null){
+    var mine=PH.ct||0,mid=myPeerId(),lose=takenBy(PH.tm).some(function(p){var c=p.presence.ct||0;return c<mine||(c===mine&&String(p.peer)<mid)});
+    if(lose){phDrop('Dit team is al gekozen door een andere telefoon. Kies een ander team.');phoneRender();return}
+  }
   var H=hostP();if(!H)return;
+  if(PH.tm!==null){
+    var rv=(H.rl&&H.rl[PH.tm])||0;
+    if(PH.rl===null||PH.rl===undefined){PH.rl=rv;phSave()}
+    else if(rv>PH.rl){phDrop('Het hoofdscherm heeft jullie team vrijgegeven. Kies opnieuw.');phoneRender();return}
+  }
   if(H.nm)S.names=H.nm.slice();if(H.tn)S.tn=H.tn.slice();
   if(PH.ep!==H.ep||PH.k!==H.k){
     PH.ep=H.ep;PH.k=H.k;PH.a=[null,null];PH.l=[0,0];PH.j=[0,0];PH.who=null;T.typing=false;T.draft=null;T.jk=false;T.jks=null;T.sel=[];T.ord=null;T.spec=null;
@@ -1230,7 +1245,7 @@ function phoneRender(){
   if(!ROOM){m.innerHTML='<div class="fade phone"><h2 class="title" style="font-size:2rem">Even verbinden\u2026</h2><p class="lead">'+(window.__KQ_WEB?'Lukt het niet? Controleer je internetverbinding en laad de pagina opnieuw.':'Lukt het niet? Controleer of je bent ingelogd in Claude en of de eigenaar de pagina met jou heeft gedeeld.')+'</p><button class="btn ghost sm" data-a="phback">Terug</button></div>';return}
   var started=!!(H&&H.nm);
   if(PH.tm===null){
-    m.innerHTML='<div class="fade phone"><div class="eyebrow">Een telefoon per team</div><h2 class="title" style="font-size:2rem">Kies jullie team</h2><div class="namegrid">'+[0,1,2].map(function(t){var rg=regOf(t),nm=started?H.tn[t]:(rg?rg.rt:'');return '<button class="btn '+(t===1?'gold':'')+'" data-a="phteam" data-i="'+t+'">Team '+(t+1)+'<small>'+esc(nm||(started?'':'Nog vrij'))+'</small></button>'}).join('')+'</div><p class="note">Beide spelers van een team gebruiken dezelfde telefoon.</p></div>';
+    m.innerHTML='<div class="fade phone"><div class="eyebrow">Een telefoon per team</div><h2 class="title" style="font-size:2rem">Kies jullie team</h2><div class="namegrid">'+[0,1,2].map(function(t){var rg=regOf(t),nm=started?H.tn[t]:(rg?rg.rt:'');var tk=takenBy(t).length>0;return '<button class="btn '+(t===1?'gold':'')+'" data-a="phteam" data-i="'+t+'"'+(tk?' disabled':'')+'>Team '+(t+1)+'<small>'+esc(tk?('Bezet'+(nm?' \u00b7 '+nm:'')):(started?nm:'Nog vrij'))+'</small></button>'}).join('')+'</div>'+(PH.msg?'<p class="err" style="margin-top:.8rem">'+esc(PH.msg)+'</p>':'')+'<p class="note">Beide spelers van een team gebruiken dezelfde telefoon. Een gekozen team kan alleen via het hoofdscherm worden vrijgegeven.</p></div>';
     return;
   }
   if(!started){
@@ -1324,8 +1339,8 @@ function act(a,d,ev){
   switch(a){
     case 'roleHost':ROLE='host';PUBLAST='';render();break;
     case 'rolePhone':ROLE='phone';phLoad();PH.lasttm=null;phoneSync();render();break;
-    case 'phback':PH.tm=null;PH.reg=null;PH.rd=null;PH.lasttm=null;try{localStorage.removeItem(PKEY)}catch(e){}if(ROOM)ROOM.presence({p:null,tm:null,ep:null,a:null,l:null,j:null,rt:null,r0:null,r1:null}).catch(function(){});phoneRender();break;
-    case 'phteam':PH.tm=Number(d.i);PH.reg=null;PH.rd=null;PH.lasttm=null;phSave();phoneSync();phoneRender();break;
+    case 'phback':if(window.__KQ_WEB){location.reload();break}PH.tm=null;PH.reg=null;PH.rd=null;PH.lasttm=null;try{localStorage.removeItem(PKEY)}catch(e){}if(ROOM)ROOM.presence({p:null,tm:null,ep:null,a:null,l:null,j:null,rt:null,r0:null,r1:null}).catch(function(){});phoneRender();break;
+    case 'phteam':{var ti=Number(d.i);if(takenBy(ti).length){PH.msg='Dit team is al gekozen door een andere telefoon.';phoneRender();break}PH.msg='';PH.tm=ti;PH.ct=Date.now();PH.rl=null;PH.reg=null;PH.rd=null;PH.lasttm=null;phSave();phoneSync();phoneRender();break}
     case 'phreg':{
       var g=function(id){var e=$('#'+id);return e?e.value.trim():''};
       var rg={rt:g('rt'),r0:g('r0'),r1:g('r1')},pe=$('#perr');
@@ -1362,6 +1377,7 @@ function act(a,d,ev){
     case 'startRound':startRound();break;
     case 'stand':openModal('stand');break;
     case 'mute':musicToggle();break;
+    case 'relteam':{var rt=Number(d.t);if(rt>=0&&rt<3){REL[rt]=Math.max(Date.now(),(REL[rt]||0)+1);PUBLAST='';publish();softRefresh()}break}
     case 'phones':openModal('phones');break;
     case 'hrole':{closeModal();clearPres();ROLE=null;render();break}
     case 'phrole':clearPres();ROLE=null;render();break;
@@ -1450,6 +1466,7 @@ document.addEventListener('keydown',function(e){
 });
 
 /* de laatste herstelde telefoonrol blijft bewaard */
+if(FORCE_PH){ROLE='phone';phLoad();}
 render();
 initRoom();
 
