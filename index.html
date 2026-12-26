@@ -374,6 +374,8 @@ input[readonly].t{background:rgba(0,0,0,.04);color:var(--mute)}
 .qrow .qimg{margin:0}.qrow .qimg svg{height:30vh}.qrow .qimg img{max-height:32vh}
 @media (max-width:900px){.qrow{grid-template-columns:1fr}}
 
+.streak{margin-top:.4rem;padding:.3rem .6rem;border-radius:8px;background:rgba(217,169,58,.2);color:#8a5a00;font-weight:700;font-size:.85rem;animation:fade .6s ease both}
+
 </style>
 </head>
 <body>
@@ -506,7 +508,7 @@ var RO=[1,3,10,5,7,9,8];
 function dn(r){return RO.indexOf(r)+1}
 var TOTMAX=304;
 
-function fresh(){return {screen:'start',names:(window.__KQ_WEB?['Birgit','Iwan','Mila','Bryan','Robert','Fee']:['','','','','','']),tn:['','',''],done:[],cur:0,R:null,res:{1:[],2:[],3:[],4:[],5:[],6:[],7:[],8:[],9:[],10:[]},joker:[0,0,0,0,0,0],tb:[[],[],[]],dc:null,fin:false,ep:0,pid:null,st:{}};}
+function fresh(){return {screen:'start',names:(window.__KQ_WEB?['Birgit','Iwan','Mila','Bryan','Robert','Fee']:['','','','','','']),tn:['','',''],done:[],cur:0,R:null,res:{1:[],2:[],3:[],4:[],5:[],6:[],7:[],8:[],9:[],10:[]},joker:[0,0,0,0,0,0],tb:[[],[],[]],dc:null,fin:false,ep:0,pid:null,st:{},bk:{}};}
 var S=fresh();
 var T={spec:null,draft:null,ord:null,jk:false,sel:[],need:1,modal:null,shown:[0,0,0]};
 var PH={tm:null,ep:null,k:null,a:[null,null],l:[0,0],j:[0,0],who:null,reg:null,rd:null,lasttm:null};
@@ -539,7 +541,8 @@ function clearSave(){try{localStorage.removeItem(KEY)}catch(e){}}
 /* scoring: res[r][q] = punten per speler (6) */
 function rpl(r,p){return sum((S.res[r]||[]).map(function(a){return a?(a[p]||0):0}))}
 function rp(r,t){return rpl(r,2*t)+rpl(r,2*t+1)}
-function total(t){var s=0;for(var r=1;r<=10;r++)s+=rp(r,t);return s}
+function bonusOf(t){var s=0,b=S.bk||{};Object.keys(b).forEach(function(k){s+=b[k][t]||0});return s}
+function total(t){var s=0;for(var r=1;r<=10;r++)s+=rp(r,t);return s+bonusOf(t)}
 function totals(){return [total(0),total(1),total(2)]}
 function playedMax(){return sum(S.done.map(function(r){return RM[r].max}))}
 function tpts(a,t){return (a[2*t]||0)+(a[2*t+1]||0)}
@@ -917,6 +920,15 @@ function confetti(ms){
 }
 
 /* spelfeiten */
+function streakCalc(n,R,g){
+  if(!S.bk)S.bk={};var key=n+'_'+R.qi,hist=Object.keys(S.st||{}).filter(function(k){return k!==key}),b=[0,0,0];
+  for(var t=0;t<3;t++){
+    var cur=g.ok[2*t]||g.ok[2*t+1];if(!cur)continue;
+    var s=1;for(var i=hist.length-1;i>=0;i--){var e=S.st[hist[i]];if(e.ok[2*t]||e.ok[2*t+1])s++;else break}
+    if(s%3===0)b[t]=1;
+  }
+  S.bk[key]=b;
+}
 function recSt(n,R,g){
   if(!S.st)S.st={};
   S.st[n+'_'+R.qi]={t:R.lock.map(function(l){return l&&l.t!=null?Math.round(l.t*10)/10:null}),ok:g.ok.map(function(x){return x?1:0}),j:R.lock.map(function(l){return l&&l.j?1:0}),p:g.pts.slice(),n:n};
@@ -999,6 +1011,7 @@ function elfLines(){
    'Vanavond zijn jullie geen gewone mensen. Jullie zijn kerstelfjes in de werkplaats van de Kerstman!',
    n[0]+' en '+n[1]+', '+n[2]+' en '+n[3]+', '+n[4]+' en '+n[5]+': doe jullie muts recht en schud die oren los!',
    'Er zijn zeven rondes vol vragen, raadsels en strikvragen. Wie goed antwoordt, krijgt een kerstster en een vrolijk dansje.',
+   'Drie goede antwoorden achter elkaar leveren een extra punt op, dus blijf scherp!',
    'Je hebt dertig seconden per vraag. Hoor je de klok sneller tikken? Dan is het tijd om te vergrendelen!',
    'En alleen het team van '+n[0]+' en '+n[1]+' mag op de volgende vraag drukken. Dus: geen vals spel, kleine elfjes.',
    'Wie wordt de slimste elf van de Noordpool? Hup, de dans in, en veel plezier!'
@@ -1200,6 +1213,7 @@ function vRules(){
   '<li>Het hoofdscherm toont telkens \u00e9\u00e9n vraag of opdracht. Pas als een ronde start, verschijnen de vragen.</li>'+
   '<li>Elk team heeft \u00e9\u00e9n telefoon. Jullie overleggen en vergrendelen het antwoord. Na het vergrendelen is een antwoord niet meer te wijzigen.</li>'+
   '<li>De punten van beide spelers tellen samen als teamscore. Het juiste antwoord verschijnt pas als iedereen heeft vergrendeld.</li>'+
+  '<li>Reeksbonus: drie goede antwoorden achter elkaar leveren het team 1 extra punt op. Bij elke volgende drie opnieuw.</li>'+
   '<li>Open antwoorden worden automatisch nagekeken. Was de beoordeling onterecht, dan kan die na de onthulling met \u00e9\u00e9n tik worden omgedraaid.</li>'+
   '<li>Bij een gelijke eindstand op de eerste plaats volgt een schatvraag. Wie het dichtst zit, wint.</li></ul></div>'+
   '<div class="panel"><h3>Maximale punten per team</h3><table class="pt"><thead><tr><th>Ronde</th><th>Naam</th><th class="n">Max.</th></tr></thead><tbody>'+rows+
@@ -1234,7 +1248,7 @@ function tableHtml(){
   for(var ri=0;ri<RO.length;ri++){var r=RO[ri],d=S.done.indexOf(r)>=0||(S.screen==='round'&&S.cur===r&&S.res[r].length);
     rows+='<tr><td>'+dn(r)+'. '+esc(RM[r].t)+'</td>'+[0,1,2].map(function(t){return '<td class="n">'+(d?fmt(rp(r,t)):'\u2013')+'</td>'}).join('')+'<td class="n">'+RM[r].max+'</td></tr>'}
   return '<table class="pt"><thead><tr><th>Ronde</th>'+[0,1,2].map(function(t){return '<th class="n">'+esc(tn(t))+'</th>'}).join('')+'<th class="n">Max.</th></tr></thead><tbody>'+rows+
-   '<tr class="tot"><td>Totaal</td>'+tt.map(function(v){return '<td class="n">'+fmt(v)+'</td>'}).join('')+'<td class="n">'+TOTMAX+'</td></tr></tbody></table>';
+   (S.bk&&Object.keys(S.bk).length?'<tr><td>Reeksbonus</td>'+[0,1,2].map(function(t){return '<td class="n">'+fmt(bonusOf(t))+'</td>'}).join('')+'<td class="n">\u2013</td></tr>':'')+'<tr class="tot"><td>Totaal</td>'+tt.map(function(v){return '<td class="n">'+fmt(v)+'</td>'}).join('')+'<td class="n">'+TOTMAX+'</td></tr></tbody></table>';
 }
 function vStandings(){
   var last=S.done[S.done.length-1],all=S.done.length>=RO.length;
@@ -1289,6 +1303,7 @@ function vQ(){
       if((l0&&l0.j)||(l1&&l1.j))inner+='<span class="badge jk">Joker \u00d72</span>';
       if((k==='open'||k==='num')&&lp)inner+='<button class="ovrbtn" data-a="ovr" data-p="'+pf0+'">'+(g.ok[pf0]?'Toch fout rekenen':'Toch goed rekenen')+'</button>';
       inner+='</div>'+tsumHtml(t,tp);
+      if(S.bk&&S.bk[n+'_'+R.qi]&&S.bk[n+'_'+R.qi][t])inner+='<div class="streak">\ud83d\udd25 Reeks van drie goede antwoorden: +1 extra punt</div>';
     }
     teams+=teamCard(t,inner,R.rev&&tpts(g.pts,t)>0?'win':'');
   }
@@ -1751,8 +1766,8 @@ function act(a,d,ev){
       else if(sp2.r6)S.R.pl[S.R.di][sp2.p]=val2;
       else{S.R.lock[sp2.p]={a:val2,j:jk2,t:(TM.id!==null?tmMs()/1000:null)};if(jk2)S.joker[sp2.p]=1}
       save();render(true);break}
-    case 'reveal':{var q=qList(n)[R.qi],g;R.rev=true;g=grade(n,q,R);S.res[n][R.qi]=g.pts;recSt(n,R,g);save();render();celebrate(g);break}
-    case 'ovr':{var pp=Number(d.p),q2=qList(n)[R.qi],g2=grade(n,q2,R),nv=!g2.ok[pp];[pp,pp^1].forEach(function(x){if(R.lock[x])R.ov[x]=nv});g2=grade(n,q2,R);S.res[n][R.qi]=g2.pts;recSt(n,R,g2);save();render(true);break}
+    case 'reveal':{var q=qList(n)[R.qi],g;R.rev=true;g=grade(n,q,R);S.res[n][R.qi]=g.pts;streakCalc(n,R,g);recSt(n,R,g);save();render();celebrate(g);break}
+    case 'ovr':{var pp=Number(d.p),q2=qList(n)[R.qi],g2=grade(n,q2,R),nv=!g2.ok[pp];[pp,pp^1].forEach(function(x){if(R.lock[x])R.ov[x]=nv});g2=grade(n,q2,R);S.res[n][R.qi]=g2.pts;streakCalc(n,R,g2);recSt(n,R,g2);save();render(true);break}
     case 'next':if(R.qi>=qList(n).length-1)finishRound();else{resetQ();save();render()}break;
     /* ronde 4 */
     case 'fp4':R.fp=Number(d.p);R.entry=false;render();break;
